@@ -1,0 +1,25 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const path = require('node:path');
+(async () => {
+  let stopped=0, calls=[], failure=null, requested;
+  const device={kind:'audioinput',deviceId:'mic-2',label:'USB microphone'};
+  const track={stop(){stopped++},getSettings(){return {deviceId:'mic-2'}}};
+  const devices={async enumerateDevices(){calls.push('enumerate');return [device]},async getUserMedia(c){calls.push('permission');requested=c;if(failure)throw failure;return {getTracks:()=>[track],getAudioTracks:()=>[track]}}};
+  const original=devices.getUserMedia;
+  const window={async sermonMicStart(){await devices.getUserMedia({audio:{echoCancellation:true},video:false});return 'started'},async sermonMicStop(){return 'stopped'}};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../web/sermoMicrophoneInputs.js'),'utf8'),{window,navigator:{mediaDevices:devices}});
+  const list=async grant=>JSON.parse(await window.sermonMicRequestInputsV2(grant));
+  assert.equal((await list(false)).ok,true);assert.deepEqual(calls,['enumerate']);calls=[];
+  assert.deepEqual(await list(true),{ok:true,granted:true,devices:[{id:'mic-2',label:'USB microphone'}]});
+  assert.deepEqual(calls,['permission','enumerate']);assert.equal(stopped,1);
+  failure={name:'NotAllowedError'};assert.match((await list(true)).error,/permission denied/);
+  failure={name:'NotFoundError'};assert.match((await list(true)).error,/No microphone/);
+  failure={name:'NotReadableError'};assert.match((await list(true)).error,/could not be opened/);
+  failure=null;assert.equal(await window.sermonMicStartSelected('ws://test','token','mic-2'),'started');
+  assert.equal(requested.audio.deviceId.exact,'mic-2');assert.equal(requested.audio.echoCancellation,true);assert.equal(devices.getUserMedia,original);
+  const emptyWindow={};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../web/sermoMicrophoneInputs.js'),'utf8'),{window:emptyWindow,navigator:{}});
+  assert.match(JSON.parse(await emptyWindow.sermonMicRequestInputsV2(true)).error,/secure browser context/);
+  console.log('PASS: explicit permission first, discovery, denied/no-device/busy errors, selection, secure-context failure');
+})().catch(e=>{console.error(e);process.exitCode=1});

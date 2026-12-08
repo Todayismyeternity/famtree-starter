@@ -1,0 +1,28 @@
+name: sermon_translation_studio
+description: Sermo by IntegriByte â€” live multilingual captions and speaker translation.
+publish_to: none
+version: 0.3.0+3
+
+environment:
+  sdk: '>=3.9.0 <4.0.0'
+  flutter: '>=3.35.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.5.0
+  pdf: ^3.13.1
+  printing: ^5.15.1
+  qr_flutter: ^4.1.0
+  web: ^1.1.2
+  web_socket_channel: ^3.0.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  assets:
+    - assets/sermoPdfFonts/
+  uses-material-design: true
