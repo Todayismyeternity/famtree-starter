@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"fixture:room:2:final","page_index":0,"requests":[{"service_tier":"default","region":"global","outcome":"succeeded","usage_complete":true,"kind":"audio","request_id":"sess_fixture_audio_001","model":"gpt-live-transcribe","context":"not_applicable","audio_seconds":"60"}]}

@@ -1,0 +1,1 @@
+"""Sermo donations feature."""

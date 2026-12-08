@@ -1,0 +1,1 @@
+"""Sermo speaker feature."""

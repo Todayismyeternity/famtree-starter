@@ -1,0 +1,904 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "usageEvent",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "event_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:-]{1,180}$"
+    },
+    "channel_key": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,120}$"
+    },
+    "organization_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "owner_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "generation": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
+    "started_at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?(?:Z|[+-]\\d{2}:\\d{2})$",
+      "format": "date-time"
+    },
+    "ended_at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?(?:Z|[+-]\\d{2}:\\d{2})$",
+      "format": "date-time"
+    },
+    "outcome": {
+      "enum": [
+        "closed",
+        "interrupted"
+      ]
+    },
+    "completeness": {
+      "enum": [
+        "final",
+        "partial"
+      ]
+    },
+    "checkpoint_at": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?(?:Z|[+-]\\d{2}:\\d{2})$",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "transcription_model": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+    },
+    "translation_model": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+    },
+    "usage": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/meterV1"
+        },
+        {
+          "$ref": "#/$defs/meterV2"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "settlement_evidence": {
+      "$ref": "#/$defs/inlineEvidence"
+    },
+    "settlement_evidence_manifest": {
+      "$ref": "#/$defs/manifest"
+    }
+  },
+  "required": [
+    "channel_key",
+    "checkpoint_at",
+    "completeness",
+    "ended_at",
+    "event_id",
+    "generation",
+    "organization_id",
+    "outcome",
+    "owner_id",
+    "schema_version",
+    "started_at",
+    "transcription_model",
+    "translation_model",
+    "usage"
+  ],
+  "allOf": [
+    {
+      "not": {
+        "required": [
+          "settlement_evidence",
+          "settlement_evidence_manifest"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "usage": {
+            "type": "null"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "checkpoint_at": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "checkpoint_at": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?(?:Z|[+-]\\d{2}:\\d{2})$",
+            "format": "date-time"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "completeness": {
+            "const": "final"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "outcome": {
+            "const": "closed"
+          },
+          "usage": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/meterV1"
+              },
+              {
+                "$ref": "#/$defs/meterV2"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "audioRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,180}$"
+        },
+        "model": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,180}$"
+        },
+        "service_tier": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,180}$"
+        },
+        "context": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,180}$"
+        },
+        "region": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,180}$"
+        },
+        "outcome": {
+          "enum": [
+            "succeeded",
+            "failed",
+            "unknown"
+          ]
+        },
+        "usage_complete": {
+          "type": "boolean"
+        },
+        "kind": {
+          "const": "audio"
+        },
+        "audio_seconds": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(?:0|[1-9][0-9]{0,11})(?:\\.[0-9]{1,6})?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "audio_seconds",
+        "context",
+        "kind",
+        "model",
+        "outcome",
+        "region",
+        "request_id",
+        "service_tier",
+        "usage_complete"
+      ]
+    },
+    "textRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,180}$"
+        },
+        "model": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,180}$"
+        },
+        "service_tier": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,180}$"
+        },
+        "context": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,180}$"
+        },
+        "region": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,180}$"
+        },
+        "outcome": {
+          "enum": [
+            "succeeded",
+            "failed",
+            "unknown"
+          ]
+        },
+        "usage_complete": {
+          "type": "boolean"
+        },
+        "kind": {
+          "const": "text"
+        },
+        "uncached_input_tokens": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cache_read_tokens": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cache_write_30m_tokens": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cache_write_12h_tokens": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "output_tokens": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "cache_read_tokens",
+        "cache_write_12h_tokens",
+        "cache_write_30m_tokens",
+        "context",
+        "kind",
+        "model",
+        "outcome",
+        "output_tokens",
+        "region",
+        "request_id",
+        "service_tier",
+        "uncached_input_tokens",
+        "usage_complete"
+      ]
+    },
+    "providerRequest": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/audioRequest"
+        },
+        {
+          "$ref": "#/$defs/textRequest"
+        }
+      ]
+    },
+    "meterV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "audio_seconds_committed": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000000
+        },
+        "audio_seconds_forwarded": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000000
+        },
+        "listener_seconds": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000000
+        },
+        "meter_schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "peak_listeners": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000
+        },
+        "runtime_seconds": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000000
+        },
+        "transcription_input_tokens": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "transcription_output_tokens": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "transcription_provider_seconds": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "transcription_segments": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000
+        },
+        "transcription_sessions": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000
+        },
+        "transcription_usage_responses": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "translation_errors": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000
+        },
+        "translation_input_tokens": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "translation_language_requests": {
+          "type": "object",
+          "maxProperties": 128,
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9]{1,8}(?:-[A-Za-z0-9]{1,8}){0,7}$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000
+          }
+        },
+        "translation_output_tokens": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "translation_requests": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000
+        },
+        "translation_successes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000
+        },
+        "translation_usage_responses": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "audio_seconds_committed",
+        "audio_seconds_forwarded",
+        "listener_seconds",
+        "peak_listeners",
+        "runtime_seconds",
+        "transcription_segments",
+        "transcription_sessions",
+        "translation_errors",
+        "translation_language_requests",
+        "translation_requests",
+        "translation_successes"
+      ],
+      "description": "Optional fields may be absent or null only where schema permits; final rating imposes additional non-null counters."
+    },
+    "meterV2": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "audio_seconds_committed": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "audio_seconds_forwarded": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000000
+        },
+        "estimated_provider_cost_usd": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$",
+              "maxLength": 256,
+              "description": "Decimal string; numeric value 0..1e12, max 128 digits and exponent -1024..1024 enforced by backend."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "listener_seconds": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000000
+        },
+        "meter_schema_version": {
+          "type": "integer",
+          "const": 2
+        },
+        "peak_listeners": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000
+        },
+        "runtime_seconds": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000000
+        },
+        "simulated": {
+          "type": "boolean"
+        },
+        "transcription_input_tokens": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "transcription_output_tokens": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "transcription_provider_seconds": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "transcription_segments": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "transcription_sessions": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000
+        },
+        "transcription_turns": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000
+        },
+        "transcription_usage_missing": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000
+        },
+        "transcription_usage_responses": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "translation_cached_input_tokens": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "translation_errors": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000
+        },
+        "translation_input_tokens": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "translation_language_requests": {
+          "type": "object",
+          "maxProperties": 128,
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9]{1,8}(?:-[A-Za-z0-9]{1,8}){0,7}$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000
+          }
+        },
+        "translation_output_tokens": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "translation_requests": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000
+        },
+        "translation_responses": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000
+        },
+        "translation_successes": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "translation_usage_missing": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000
+        },
+        "translation_usage_responses": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unknown_outcome_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000
+        },
+        "usage_complete": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "audio_seconds_forwarded",
+        "listener_seconds",
+        "meter_schema_version",
+        "peak_listeners",
+        "runtime_seconds",
+        "simulated",
+        "transcription_sessions",
+        "transcription_turns",
+        "transcription_usage_missing",
+        "translation_errors",
+        "translation_language_requests",
+        "translation_requests",
+        "translation_responses",
+        "translation_usage_missing",
+        "unknown_outcome_count",
+        "usage_complete"
+      ],
+      "description": "Optional fields may be absent or null only where schema permits; final rating imposes additional non-null counters."
+    },
+    "inlineEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "provider": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,180}$"
+        },
+        "project_ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,180}$"
+        },
+        "pricing_version": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,180}$"
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "requests": {
+          "type": "array",
+          "maxItems": 128,
+          "items": {
+            "$ref": "#/$defs/providerRequest"
+          }
+        }
+      },
+      "required": [
+        "complete",
+        "pricing_version",
+        "project_ref",
+        "provider",
+        "requests",
+        "schema_version"
+      ]
+    },
+    "manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "provider": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,180}$"
+        },
+        "project_ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,180}$"
+        },
+        "pricing_version": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,180}$"
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "page_sha256": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "request_count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8192
+        }
+      },
+      "required": [
+        "complete",
+        "page_sha256",
+        "pricing_version",
+        "project_ref",
+        "provider",
+        "request_count",
+        "schema_version"
+      ]
+    },
+    "evidencePage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,180}$"
+        },
+        "page_index": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 63
+        },
+        "requests": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 128,
+          "items": {
+            "$ref": "#/$defs/providerRequest"
+          }
+        }
+      },
+      "required": [
+        "event_id",
+        "page_index",
+        "requests",
+        "schema_version"
+      ]
+    }
+  }
+}
